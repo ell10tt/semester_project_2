@@ -1,78 +1,8 @@
+import { getListingData, setupListingValidation } from "../utils/listingValidation.js";
 import { createListing } from "../api/listings.js";
 import { clearMessage, showMessage } from "../ui/showMessage.js";
 
 const messageSelector = "[data-create-listing-message]";
-
-function isValidUrl(value) {
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function getTags(tagsText) {
-  if (!tagsText) {
-    return [];
-  }
-
-  return tagsText
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-}
-
-function getListingData(form) {
-  const formData = new FormData(form);
-  const title = formData.get("title").trim();
-  const description = formData.get("description").trim();
-  const tagsText = formData.get("tags").trim();
-  const imageUrl = formData.get("imageUrl").trim();
-  const endsAt = formData.get("endsAt");
-  const listingData = {
-    title,
-    description,
-    tags: getTags(tagsText),
-    endsAt: new Date(endsAt).toISOString(),
-  };
-
-  if (imageUrl) {
-    listingData.media = [
-      {
-        url: imageUrl,
-        alt: title,
-      },
-    ];
-  }
-
-  return listingData;
-}
-
-function validateListingForm(form) {
-  const formData = new FormData(form);
-  const title = formData.get("title").trim();
-  const endsAt = formData.get("endsAt");
-  const imageUrl = formData.get("imageUrl").trim();
-
-  if (!title) {
-    return "Please add a listing title.";
-  }
-
-  if (!endsAt) {
-    return "Please choose an auction end date.";
-  }
-
-  if (new Date(endsAt) <= new Date()) {
-    return "Auction end date must be in the future.";
-  }
-
-  if (imageUrl && !isValidUrl(imageUrl)) {
-    return "Please use a valid image URL.";
-  }
-
-  return "";
-}
 
 export function setupCreateListingForm() {
   const form = document.querySelector("[data-create-listing-form]");
@@ -81,14 +11,19 @@ export function setupCreateListingForm() {
     return;
   }
 
+  const validateForm = setupListingValidation(form, {
+    endsAt(value) {
+      if (!value) return "Choose an auction end date and time.";
+      if (!(Date.parse(value) > Date.now()))
+        return "Choose an auction end date in the future.";
+    },
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearMessage(messageSelector);
 
-    const errorMessage = validateListingForm(form);
-
-    if (errorMessage) {
-      showMessage(errorMessage, "error", messageSelector);
+    if (!validateForm()) {
       return;
     }
 
@@ -97,7 +32,10 @@ export function setupCreateListingForm() {
     submitButton.textContent = "Creating...";
 
     try {
-      const listing = await createListing(getListingData(form));
+      const listingData = getListingData(form);
+      listingData.endsAt = new Date(form.elements.endsAt.value).toISOString();
+      if (!listingData.media.length) delete listingData.media;
+      const listing = await createListing(listingData);
       showMessage("Listing created successfully.", "success", messageSelector);
 
       setTimeout(() => {

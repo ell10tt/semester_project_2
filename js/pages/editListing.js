@@ -1,3 +1,4 @@
+import { getListingData, setupListingValidation } from "../utils/listingValidation.js";
 import { getListing, updateListing } from "../api/listings.js";
 import { clearMessage, showMessage } from "../ui/showMessage.js";
 import { requireAuth } from "../utils/authGuard.js";
@@ -16,26 +17,6 @@ function isOwner(listing) {
   const user = getUser();
 
   return Boolean(user && listing.seller?.name === user.name);
-}
-
-function isValidUrl(value) {
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function getTags(tagsText) {
-  if (!tagsText) {
-    return [];
-  }
-
-  return tagsText
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
 }
 
 function getImageUrl(listing) {
@@ -66,46 +47,6 @@ function fillForm(form, listing) {
   if (cancelLink) {
     cancelLink.href = `listing.html?id=${encodeURIComponent(listing.id)}`;
   }
-}
-
-function getFormData(form) {
-  const title = form.title.value.trim();
-  const description = form.description.value.trim();
-  const tags = getTags(form.tags.value.trim());
-  const imageUrl = form.imageUrl.value.trim();
-  const listingData = {
-    title,
-    description,
-    tags,
-  };
-
-  if (imageUrl) {
-    listingData.media = [
-      {
-        url: imageUrl,
-        alt: title,
-      },
-    ];
-  } else {
-    listingData.media = [];
-  }
-
-  return listingData;
-}
-
-function validateForm(form) {
-  const title = form.title.value.trim();
-  const imageUrl = form.imageUrl.value.trim();
-
-  if (!title) {
-    return "Please add a listing title.";
-  }
-
-  if (imageUrl && !isValidUrl(imageUrl)) {
-    return "Please use a valid image URL.";
-  }
-
-  return "";
 }
 
 export async function setupEditListingPage() {
@@ -146,14 +87,13 @@ export async function setupEditListingPage() {
     return;
   }
 
+  const validateForm = setupListingValidation(form);
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearMessage(messageSelector);
 
-    const errorMessage = validateForm(form);
-
-    if (errorMessage) {
-      showMessage(errorMessage, "error", messageSelector);
+    if (!validateForm()) {
       return;
     }
 
@@ -162,7 +102,7 @@ export async function setupEditListingPage() {
     button.textContent = "Saving...";
 
     try {
-      await updateListing(listingId, getFormData(form));
+      await updateListing(listingId, getListingData(form));
       showMessage("Listing updated.", "success", messageSelector);
 
       setTimeout(() => {

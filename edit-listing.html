@@ -77,16 +77,18 @@
         data-edit-listing-message
       ></div>
 
-      <form class="edit-listing" data-edit-listing-form>
+      <form class="edit-listing" data-edit-listing-form novalidate>
         <div class="edit-listing__row d-flex align-items-center gap-4 mb-3">
           <label class="edit-listing__label" for="editListingTitle">Name:</label>
-          <input
-            class="form-control edit-listing__input"
-            id="editListingTitle"
-            name="title"
-            required
-            type="text"
-          />
+          <div class="w-100">
+            <input
+              class="form-control edit-listing__input"
+              id="editListingTitle"
+              name="title"
+              required
+              type="text"
+            />
+          </div>
         </div>
 
         <div class="edit-listing__image-box mb-4">
@@ -143,12 +145,14 @@
           <label class="edit-listing__label" for="editListingDescription">
             Description:
           </label>
-          <input
-            class="form-control edit-listing__description"
-            id="editListingDescription"
-            name="description"
-            type="text"
-          />
+          <div class="w-100">
+            <textarea
+              class="form-control edit-listing__description"
+              id="editListingDescription"
+              name="description"
+              rows="2"
+            ></textarea>
+          </div>
         </div>
 
         <div class="edit-listing__small-fields d-grid gap-3 mb-4">
